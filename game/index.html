@@ -1,0 +1,307 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SALTWARDEN — The Brine Court Rebellion</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Georgia,'Times New Roman',serif}
+body{background:#10262b;color:#f3e9d2;overflow:hidden}
+#top{height:52px;display:flex;align-items:center;gap:14px;padding:0 14px;background:linear-gradient(90deg,#0b1d22,#17424a 55%,#7a3b26);border-bottom:3px solid #d9a441}
+#top h1{font-size:25px;letter-spacing:3px;color:#ffd98a;text-shadow:0 2px 0 #000}
+#top .sub{font-style:italic;color:#bfe3dd;font-size:13px}
+.pill{background:#0b1d22;border:1px solid #d9a441;border-radius:14px;padding:4px 11px;font-size:13px;white-space:nowrap}
+.pill b{color:#ffd98a}
+#wrap{display:flex;height:calc(100vh - 52px)}
+#boardbox{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px;background:radial-gradient(ellipse at 50% 30%,#1d4a52,#0b1d22 75%)}
+canvas#cv{border:3px solid #d9a441;border-radius:8px;box-shadow:0 10px 34px #000c;cursor:pointer;background:#cdbb96}
+#controls{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+button{background:linear-gradient(#8a4a2b,#65331d);color:#ffe9bb;border:1px solid #d9a441;border-radius:7px;padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+button:hover{filter:brightness(1.25)}button:disabled{opacity:.42;cursor:default}
+button.big{background:linear-gradient(#c96f35,#8a3d1e);font-weight:bold;letter-spacing:1px}
+#hint{font-size:13px;color:#bfe3dd;margin-top:5px;font-style:italic}
+#hud{width:392px;background:linear-gradient(#173a42,#0e272e);border-left:3px solid #d9a441;padding:9px 11px;overflow-y:auto}
+#hud h2{font-size:17px;color:#ffd98a;letter-spacing:1px}
+#obj{background:#0b1d22;border:1px solid #3f7a80;border-left:5px solid #d9a441;border-radius:6px;padding:7px 9px;font-size:13.5px;margin:6px 0;line-height:1.35}
+#obj b{color:#ffd98a}
+.card{background:#0b1d22cc;border:1px solid #3f7a80;border-radius:7px;padding:7px 9px;margin:6px 0;font-size:13px;line-height:1.4}
+.card h3{font-size:15px;color:#ffd98a}
+.hpbar{height:9px;background:#3a1414;border:1px solid #000;border-radius:5px;overflow:hidden;margin:3px 0}
+.hpfill{height:100%;background:linear-gradient(90deg,#57b25e,#a8d95a)}
+.hpfill.low{background:linear-gradient(90deg,#c0392b,#e67e22)}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ru{background:#0b1d22;border:1px solid #356068;border-radius:6px;padding:4px 7px;font-size:12px;cursor:pointer}
+.ru.sel{border-color:#ffd98a;background:#274b3a}.ru.done{opacity:.45}.ru b{color:#ffe9bb}
+#log{height:118px;overflow-y:auto;font-size:12.5px;line-height:1.45}
+#log div{border-bottom:1px dotted #356068;padding:1px 0}
+.fc{display:flex;justify-content:space-between;gap:6px;text-align:center}
+.fc div{flex:1;background:#12303a;border-radius:6px;padding:5px 2px}
+.fc .n{font-size:19px;color:#ffd98a;font-weight:bold}
+.legend{font-size:11.5px;color:#bfe3dd;line-height:1.55}
+#overlay{position:fixed;inset:0;background:#07151acc;display:none;align-items:center;justify-content:center;z-index:9}
+.panel{width:920px;max-height:92vh;overflow-y:auto;background:linear-gradient(#1b4650,#0e272e);border:3px solid #d9a441;border-radius:14px;padding:26px 34px;text-align:center;box-shadow:0 20px 60px #000}
+.panel h1{font-size:44px;letter-spacing:5px;color:#ffd98a}.panel h2{color:#ffd98a;font-size:28px;letter-spacing:2px}
+.panel p{margin:10px 0;line-height:1.55;font-size:15.5px}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;text-align:left}
+.shop .card{cursor:pointer}.shop .card:hover{border-color:#ffd98a}
+.grade{font-size:88px;color:#ffd98a;text-shadow:0 4px 0 #7a3b26;line-height:1}
+.kbd{background:#000;border:1px solid #d9a441;border-radius:4px;padding:0 5px;font-size:12px}
+</style></head><body>
+<div id="top"><h1>⚔ SALTWARDEN</h1><span class="sub">The Brine Court Rebellion — a 6-mission tactics campaign</span>
+<span class="pill" id="pMission">Mission 1/6</span><span class="pill" id="pTurn">Turn 1 · Player phase</span>
+<span class="pill">🪙 <b id="pGold">0</b> salt-gold</span><span class="pill">★ Renown <b id="pRenown">0</b></span></div>
+<div id="wrap"><div id="boardbox"><canvas id="cv" width="840" height="600"></canvas>
+<div id="controls">
+<button id="bEnd" class="big">▶ END TURN</button><button id="bAbility">✦ Ability</button>
+<button id="bWait">Wait</button><button id="bUndo">↩ Undo move</button>
+<button id="bThreat">☠ Threat overlay</button><button id="bSound">🔊 Sound</button><button id="bHelp">? How to play</button>
+</div><div id="hint">Click a blue unit → blue tiles move, red tiles attack. Hover an enemy for the combat forecast. Enemy badges show who they intend to strike.</div></div>
+<div id="hud"><h2 id="mTitle">—</h2><div id="obj"></div><div id="selCard"></div>
+<div class="card"><h3>🛡 Your warband</h3><div class="roster" id="roster"></div></div>
+<div class="card"><h3>📜 Battle log</h3><div id="log"></div></div>
+<div class="card legend"><b style="color:#ffd98a">Terrain</b> · 🌲 Brine-pine: +20 evade, cost 2 · ⛰ Salt crag: +15 hit, +1 archer range, cost 2 · 🌊 Brine pool: cost 3, −15 hit · 🔥 Ember vent: 3 dmg/turn · 🧱 Wall: blocks sight · 🏰 Gate: seize it<br>
+<b style="color:#ffd98a">Keys</b> <span class="kbd">Tab</span> next unit · <span class="kbd">E</span> end turn · <span class="kbd">T</span> threat · <span class="kbd">Esc</span> deselect</div>
+</div></div>
+<div id="overlay"><div class="panel" id="panel"></div></div>
+<script>
+'use strict';
+/* SALTWARDEN — original turn-based tactics. All art is procedural canvas, all sound WebAudio. */
+const W=14,H=10,T=60,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const ri=n=>Math.floor(rnd()*n),dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y),key=(x,y)=>x+','+y;
+const TER={'.':{n:'Salt flat',cost:1},'=':{n:'Causeway',cost:1},F:{n:'Brine-pine',cost:2,ev:20},H:{n:'Salt crag',cost:2,hit:15},W:{n:'Brine pool',cost:3,hit:-15},X:{n:'Ember vent',cost:1,hazard:3},'#':{n:'Wall',cost:99,wall:1},G:{n:'Gate',cost:1,gate:1},B:{n:'Bridge',cost:1}};
+const CLS={
+ knight:{n:'Knight',g:'♞',hp:30,atk:11,def:7,skl:7,spd:5,mov:5,rng:[1,1],col:'#3f7fbf',ab:'Shieldwall',abDesc:'+6 DEF until next turn, taunts adjacent foes'},
+ lancer:{n:'Lancer',g:'♜',hp:26,atk:12,def:5,skl:8,spd:8,mov:7,rng:[1,1],col:'#c96f35',ab:'Piercing Charge',abDesc:'+5 dmg if you moved 3+ tiles this turn'},
+ archer:{n:'Archer',g:'➶',hp:22,atk:10,def:3,skl:11,spd:9,mov:5,rng:[2,3],col:'#57b25e',ab:'Salt Volley',abDesc:'Hit every enemy in range for 60% dmg'},
+ mage:{n:'Tide Mage',g:'✦',hp:20,atk:13,def:2,skl:9,spd:6,mov:5,rng:[1,2],col:'#9b59d0',ab:'Brine Nova',abDesc:'Splash: target + adjacent foes take full dmg'},
+ cleric:{n:'Cleric',g:'✚',hp:23,atk:7,def:4,skl:8,spd:7,mov:5,rng:[1,2],col:'#e8dcc0',ab:'Mend',abDesc:'Heal an ally in range 2 for 14 HP'},
+ rogue:{n:'Rogue',g:'♟',hp:23,atk:10,def:3,skl:12,spd:12,mov:6,rng:[1,1],col:'#4a4a5a',ab:'Vanish',abDesc:'Untargetable next enemy phase, next hit crits'},
+ brute:{n:'Brute',g:'♟',hp:34,atk:13,def:5,skl:5,spd:4,mov:4,rng:[1,1],col:'#a03a2e',ab:'Relentless',abDesc:'Hunts your weakest hero — watch the intent badge'},
+ crossbow:{n:'Crossbowman',g:'➶',hp:21,atk:11,def:3,skl:10,spd:6,mov:5,rng:[2,3],col:'#a03a2e',ab:'Relentless',abDesc:'Hunts your weakest hero — watch the intent badge'},
+ hexer:{n:'Hexer',g:'✦',hp:19,atk:12,def:2,skl:9,spd:6,mov:5,rng:[1,2],col:'#7d2e5a',ab:'Relentless',abDesc:'Hunts your weakest hero — watch the intent badge'},
+ rider:{n:'Salt Rider',g:'♞',hp:27,atk:12,def:5,skl:8,spd:10,mov:7,rng:[1,1],col:'#a03a2e',ab:'Relentless',abDesc:'Hunts your weakest hero — watch the intent badge'},
+ boss:{n:'Salt Tyrant',g:'♛',hp:58,atk:16,def:8,skl:10,spd:7,mov:5,rng:[1,2],col:'#5a1a1a',ab:'Relentless',abDesc:'Hunts your weakest hero — watch the intent badge'}};
+const HEROES=[['Maren Voss','knight'],['Tobin Ashe','lancer'],['Sella Quill','archer'],['Ilya Brine','mage'],['Odette Mar','cleric'],['Pip Fenwick','rogue']];
+const MISSIONS=[
+{t:'I · The Toll at Causeway Nine',obj:'rout',objText:'<b>ROUT</b> — Defeat Captain Rook and his toll-takers.',reward:180,
+ map:['..............','.FF....HH...#.','....==....FF..','..F.==..W.....','....==..W..H..','....==.....FF.','..H.==..X.....','....==....F...','.FF.==..HH....','..............'],
+ foes:[['Captain Rook','rider',11,4],['Toll Brute','brute',10,2],['Toll Brute','brute',10,7],['Crossbowman','crossbow',12,3],['Crossbowman','crossbow',12,6],['Hexer','hexer',11,5]]},
+{t:'II · Seize the Brine Gate',obj:'seize',objText:'<b>SEIZE</b> — Move any unit onto the 🏰 gate (top right).',reward:220,
+ map:['..........##G#','..FF......#..#','.F....W...#..#','....H.W...==..','..X...W...==F.','......W...==..','.FF...B...==..','....H.W...==..','..F...W..FF...','..........##..'],
+ foes:[['Gate Warden','knight',10,4],['Gate Warden','knight',10,6],['Crossbowman','crossbow',12,2],['Hexer','hexer',11,5],['Brute','brute',9,5],['Salt Rider','rider',8,8]]},
+{t:'III · Hold the Evaporation Pans',obj:'defend',turns:6,objText:'<b>DEFEND</b> — Survive 6 turns. Do not let the pans fall.',reward:260,
+ map:['..W..W..W..W..','..............','.FF..HH....FF.','..............','..X....==...X.','......====....','..H...====..H.','..............','.FF....HH...F.','..............'],
+ foes:[['Pan Raider','rider',12,1],['Pan Raider','rider',12,8],['Brute','brute',11,4],['Brute','brute',11,5],['Crossbowman','crossbow',13,3],['Hexer','hexer',13,6],['Crossbowman','crossbow',13,5]]},
+{t:'IV · Escort the Salt Cart',obj:'escort',objText:'<b>ESCORT</b> — Keep carter <b>Bram</b> alive; bring him to the east edge (x=13).',reward:300,
+ map:['....F.....F...','..H....W......','......W..X..F.','.FF...B.......','......W...H...','..X...W.......','......B...FF..','....H.W.......','.F....W....H..','..............'],
+ foes:[['Ambush Rider','rider',9,2],['Ambush Rider','rider',9,7],['Hexer','hexer',11,4],['Brute','brute',10,5],['Crossbowman','crossbow',12,1],['Crossbowman','crossbow',12,8]]},
+{t:'V · The Court of Cinders',obj:'survive',turns:5,objText:'<b>SURVIVE</b> — Weather 5 turns of the Cinder Court, then rout them.',reward:340,
+ map:['.X....##....X.','....F.##.F....','..H...##...H..','......==......','.FF...==...FF.','......==......','..W...==...W..','....F.==.F....','.X....==....X.','..............'],
+ foes:[['Cinder Hexer','hexer',6,1],['Cinder Hexer','hexer',7,1],['Brute','brute',5,3],['Brute','brute',8,3],['Salt Rider','rider',3,5],['Salt Rider','rider',10,5],['Crossbowman','crossbow',6,0]]},
+{t:'VI · Queen Ondine, the Salt Tyrant',obj:'boss',objText:'<b>SLAY THE TYRANT</b> — Defeat Queen Ondine on her salt throne.',reward:500,
+ map:['....##GG##....','...F#....#F...','..H.#.HH.#.H..','....#....#....','.FF...==...FF.','......==......','..W...==...W..','....X.==.X....','.FF...==...FF.','..............'],
+ foes:[['Queen Ondine','boss',6,1],['Throne Guard','knight',5,2],['Throne Guard','knight',8,2],['Hexer','hexer',4,3],['Hexer','hexer',9,3],['Salt Rider','rider',3,6],['Salt Rider','rider',10,6],['Crossbowman','crossbow',6,3]]}];
+
+let S=null,soundOn=true,AC=null,floaters=[],animT=0;
+function beep(f,d=.09,type='square',v=.05){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function mkUnit(name,cls,x,y,side,lv=1){const c=CLS[cls];return{id:Math.random().toString(36).slice(2,7),name,cls,x,y,side,lv,
+ maxhp:c.hp+(lv-1)*3,hp:c.hp+(lv-1)*3,atk:c.atk+(lv-1),def:c.def,skl:c.skl,spd:c.spd,mov:c.mov,rng:c.rng.slice(),
+ acted:false,moved:0,cd:0,shield:0,vanish:false,critNext:false,intent:null,kills:0}}
+function newCampaign(){S={mission:0,gold:260,renown:0,heroes:HEROES.map(([n,c])=>({name:n,cls:c,lv:1,bonus:{hp:0,atk:0,def:0},injured:false})),
+ stats:{kills:0,turns:0,fallen:0,crits:0},permadeath:false};startMission(0)}
+function startMission(i){const m=MISSIONS[i];S.mission=i;S.turn=1;S.phase='player';S.sel=null;S.reach=null;S.threat=false;S.over=false;S.undo=null;S.hover=null;
+ S.map=m.map.map(r=>r.split(''));S.units=[];
+ const spots=[[1,2],[1,4],[1,6],[2,3],[2,5],[2,7]];
+ S.heroes.forEach((h,j)=>{if(h.dead)return;const u=mkUnit(h.name,h.cls,spots[j][0],spots[j][1],'P',h.lv);
+  u.maxhp+=h.bonus.hp;u.hp=u.maxhp-(h.injured?8:0);u.atk+=h.bonus.atk;u.def+=h.bonus.def;u.hero=h;S.units.push(u)});
+ m.foes.forEach(([n,c,x,y])=>S.units.push(mkUnit(n,c,x,y,'E',1+Math.floor(i/2))));
+ if(m.obj==='escort'){const b=mkUnit('Bram the Carter','cleric',0,4,'N');b.maxhp=b.hp=26;b.atk=0;S.units.push(b)}
+ S.log=[];log('⚔ '+m.t);log(m.objText.replace(/<[^>]+>/g,''));computeIntents();hideOverlay();render()}
+function log(t){S.log.unshift(t);S.log=S.log.slice(0,40);$('log').innerHTML=S.log.map(x=>'<div>'+x+'</div>').join('')}
+const at=(x,y)=>S.units.find(u=>u.hp>0&&u.x===x&&u.y===y);
+const ter=(x,y)=>TER[S.map[y][x]];
+function reachable(u){const best=new Map([[key(u.x,u.y),0]]),prev=new Map(),q=[[u.x,u.y,0]];
+ while(q.length){q.sort((a,b)=>a[2]-b[2]);const[x,y,c]=q.shift();if(c>best.get(key(x,y)))continue;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+   const t=ter(nx,ny);if(t.wall)continue;const occ=at(nx,ny);if(occ&&occ.side!==u.side)continue;
+   const nc=c+t.cost;if(nc<=u.mov&&nc<(best.get(key(nx,ny))??99)){best.set(key(nx,ny),nc);prev.set(key(nx,ny),key(x,y));q.push([nx,ny,nc])}}}
+ for(const k of[...best.keys()]){const[x,y]=k.split(',').map(Number);const o=at(x,y);if(o&&o!==u)best.delete(k)}
+ return{best,prev}}
+function los(a,b){let x=a.x,y=a.y;const dx=Math.sign(b.x-x),dy=Math.sign(b.y-y);let steps=Math.abs(b.x-x)+Math.abs(b.y-y);
+ while(steps-->0){if(Math.abs(b.x-x)>Math.abs(b.y-y))x+=dx;else y+=dy;if(x===b.x&&y===b.y)break;if(ter(x,y).wall)return false}return true}
+function effRng(u){const r=u.rng.slice();if(u.cls==='archer'&&S.map[u.y][u.x]==='H')r[1]++;return r}
+function canHit(a,b){const d=dist(a,b),r=effRng(a);return d>=r[0]&&d<=r[1]&&los(a,b)}
+function forecast(a,b){const ta=ter(a.x,a.y),tb=ter(b.x,b.y);
+ let hit=78+(a.skl-b.spd)*3+(ta.hit||0)-(tb.ev||0);hit=Math.max(15,Math.min(100,hit));
+ let dmg=Math.max(1,a.atk-(b.def+(b.shield||0))+(a.cls==='lancer'&&a.moved>=3?5:0));
+ const crit=a.critNext?100:Math.max(0,(a.skl-6)*2);
+ const counter=canHit(b,a)?{hit:Math.max(15,Math.min(100,78+(b.skl-a.spd)*3-(ta.ev||0))),dmg:Math.max(1,b.atk-(a.def+(a.shield||0)))}:null;
+ return{hit,dmg,crit,counter,double:a.spd>=b.spd+4}}
+function computeIntents(){for(const e of S.units.filter(u=>u.side==='E'&&u.hp>0)){e.intent=null;
+ const targets=S.units.filter(u=>(u.side==='P'||u.side==='N')&&u.hp>0&&!u.vanish);
+ let best=null;for(const t of targets){const reach=reachable(e);let can=false;
+  for(const k of reach.best.keys()){const[x,y]=k.split(',').map(Number);const ghost={...e,x,y};if(canHit(ghost,t)){can=true;break}}
+  const score=(can?1000:0)-dist(e,t)*10-t.hp;if(!best||score>best.score)best={t,score,can}}
+ if(best)e.intent={name:best.t.name.split(' ')[0],dmg:forecast(e,best.t).dmg,can:best.can}}}
+function float(x,y,text,col){floaters.push({x,y,text,col,t:0})}
+function strike(a,b,mult=1){const f=forecast(a,b);const roll=ri(100);
+ if(roll>=f.hit){log('💨 '+a.name+' misses '+b.name+' ('+f.hit+'% hit)');float(b.x,b.y,'MISS','#ccc');beep(220,.08,'sine');return}
+ let dmg=Math.round(f.dmg*mult),crit=ri(100)<f.crit;if(crit){dmg*=2;S.stats.crits++;a.critNext=false}
+ b.hp-=dmg;float(b.x,b.y,(crit?'CRIT ':'')+'-'+dmg,crit?'#ffd700':'#ff8a70');beep(crit?880:440,.1,'square',.06);
+ log((crit?'💥 ':'⚔ ')+a.name+' hits '+b.name+' for '+dmg+(b.hp<=0?' — <b>defeated!</b>':' ('+Math.max(0,b.hp)+' HP left)'));
+ if(b.hp<=0){a.kills++;if(a.side==='P')S.stats.kills++;S.renown+=b.cls==='boss'?50:5;beep(140,.3,'sawtooth',.07)}}
+function doAttack(a,b){strike(a,b);if(b.hp>0&&canHit(b,a)){log('↩ '+b.name+' counters!');strike(b,a)}
+ if(b.hp>0&&forecast(a,b).double&&a.hp>0){log('⚡ '+a.name+' strikes twice (speed)!');strike(a,b)}
+ a.acted=true;S.sel=null;S.reach=null;checkEnd();computeIntents();render()}
+function checkEnd(){if(S.over)return;const m=MISSIONS[S.mission];
+ const foes=S.units.filter(u=>u.side==='E'&&u.hp>0),heroes=S.units.filter(u=>u.side==='P'&&u.hp>0);
+ const bram=S.units.find(u=>u.side==='N');
+ let win=null;
+ if(m.obj==='rout'&&!foes.length)win=true;
+ if(m.obj==='boss'&&!S.units.find(u=>u.cls==='boss'&&u.hp>0))win=true;
+ if(m.obj==='seize'&&heroes.some(u=>S.map[u.y][u.x]==='G'))win=true;
+ if(m.obj==='escort'){if(bram.hp<=0)win=false;else if(bram.x>=13)win=true}
+ if((m.obj==='defend'||m.obj==='survive')&&S.turn>m.turns)win=true;
+ if(!heroes.length)win=false;
+ if(win!==null){S.over=true;win?missionWon():missionLost()}}
+function missionWon(){const m=MISSIONS[S.mission];S.gold+=m.reward;S.renown+=25;beep(660,.15);setTimeout(()=>beep(880,.2),160);
+ for(const u of S.units.filter(u=>u.side==='P')){u.hero.injured=u.hp<=0;if(u.hp<=0){S.stats.fallen++;if(S.permadeath)u.hero.dead=true}
+  if(u.hp>0&&rnd()<.7)u.hero.lv++}
+ if(S.mission>=MISSIONS.length-1)return campaignWon();
+ showCamp()}
+function missionLost(){showOverlay('<h2>☠ The rebellion breaks</h2><p>The Brine Court keeps its salt — for now. Your warband retreats to the pans to lick its wounds.</p><p>Kills '+S.stats.kills+' · Turns '+S.stats.turns+' · Renown '+S.renown+'</p><button class="big" onclick="newCampaign()">↻ New campaign</button>')}
+function campaignWon(){const score=S.stats.kills*10+S.renown+S.gold-Math.max(0,S.stats.turns-40)*5-S.stats.fallen*30;
+ const grade=score>900?'S':score>700?'A':score>500?'B':'C';
+ showOverlay('<h2>👑 THE BRINE COURT FALLS</h2><div class="grade">'+grade+'</div><p>Queen Ondine\'s salt throne cracks. Maren Voss opens the causeway tolls, Sella Quill rings the gate bell, and the pans belong to the people who work them.</p><p><b>Score '+score+'</b> · Kills '+S.stats.kills+' · Crits '+S.stats.crits+' · Turns '+S.stats.turns+' · Fallen '+S.stats.fallen+' · 🪙 '+S.gold+' · ★ '+S.renown+'</p><button class="big" onclick="newCampaign()">↻ Play again</button>')}
+function showCamp(){const nxt=MISSIONS[S.mission+1];
+ const cards=S.heroes.filter(h=>!h.dead).map((h,i)=>'<div class="card"><h3>'+CLS[h.cls].g+' '+h.name+'</h3>'+CLS[h.cls].n+' Lv '+h.lv+(h.injured?' · 🤕 injured (−8 HP)':'')+'<br><button onclick="buy('+i+',\'atk\')">+1 ATK · 60🪙</button> <button onclick="buy('+i+',\'def\')">+1 DEF · 60🪙</button> <button onclick="buy('+i+',\'hp\')">+4 HP · 50🪙</button></div>').join('');
+ showOverlay('<h2>🏕 Camp at the Evaporation Pans</h2><p>Mission complete! <b>+'+MISSIONS[S.mission].reward+' 🪙</b> · Treasury <b>'+S.gold+' 🪙</b> · Renown ★ '+S.renown+'<br>Next: <b>'+nxt.t+'</b> — '+nxt.objText.replace(/<[^>]+>/g,'')+'</p><div class="shop">'+cards+'</div><button onclick="buyHeal()">✚ Heal all injuries · 80🪙</button> <button class="big" onclick="startMission(S.mission+1)">▶ March to next mission</button>')}
+window.buy=(i,k)=>{const cost=k==='hp'?50:60;if(S.gold<cost)return;S.gold-=cost;S.heroes[i].bonus[k]+=k==='hp'?4:1;beep(990,.08,'sine');showCamp()};
+window.buyHeal=()=>{if(S.gold<80)return;S.gold-=80;S.heroes.forEach(h=>h.injured=false);showCamp()};
+function showOverlay(html){$('panel').innerHTML=html;$('overlay').style.display='flex'}
+function hideOverlay(){$('overlay').style.display='none'}
+function endTurn(){if(S.phase!=='player'||S.over)return;S.phase='enemy';S.sel=null;S.reach=null;log('🌑 Enemy phase — intents resolve!');render();
+ const foes=S.units.filter(u=>u.side==='E'&&u.hp>0);let i=0;
+ const step=()=>{if(S.over)return;if(i>=foes.length)return newTurn();
+  const e=foes[i++];if(e.hp<=0)return step();
+  const targets=S.units.filter(u=>(u.side==='P'||u.side==='N')&&u.hp>0&&!u.vanish);
+  if(!targets.length)return step();
+  targets.sort((a,b)=>(a.hp-forecast(e,a).dmg)-(b.hp-forecast(e,b).dmg)+dist(e,a)-dist(e,b));
+  const t=targets[0],reach=reachable(e);let bestPos=[e.x,e.y],bestScore=-1e9;
+  for(const k of reach.best.keys()){const[x,y]=k.split(',').map(Number);const g={...e,x,y};
+   let sc=-dist(g,t)*10+(canHit(g,t)?500:0)+(ter(x,y).ev||0);if(sc>bestScore){bestScore=sc;bestPos=[x,y]}}
+  e.x=bestPos[0];e.y=bestPos[1];
+  const inRange=targets.filter(u=>canHit(e,u)).sort((a,b)=>a.hp-b.hp);
+  render();setTimeout(()=>{if(inRange.length&&e.hp>0)doAttackSilent(e,inRange[0]);render();setTimeout(step,260)},240)};
+ setTimeout(step,350)}
+function doAttackSilent(a,b){strike(a,b);if(b.hp>0&&canHit(b,a))strike(b,a);checkEnd()}
+function newTurn(){S.turn++;S.stats.turns++;S.phase='player';
+ for(const u of S.units){u.acted=false;u.moved=0;u.shield=0;u.vanish=false;if(u.cd>0)u.cd--;
+  if(u.hp>0&&ter(u.x,u.y).hazard){u.hp-=ter(u.x,u.y).hazard;float(u.x,u.y,'🔥-3','#ff9a3c');log('🔥 '+u.name+' burns on an ember vent (−3)')}} 
+ const bram=S.units.find(u=>u.side==='N'&&u.hp>0);
+ if(bram){const r=reachable(bram);let bx=bram.x,by=bram.y;for(const k of r.best.keys()){const[x,y]=k.split(',').map(Number);if(x>bx){bx=x;by=y}}bram.x=bx;bram.y=by;log('🛒 Bram trundles east to column '+(bx+1)+'.')}
+ computeIntents();log('☀ Turn '+S.turn+' — your move, Warden.');checkEnd();render()}
+function useAbility(){const u=S.sel;if(!u||u.acted||u.cd>0)return;const c=CLS[u.cls];
+ if(u.cls==='knight'){u.shield=6;u.acted=true;u.cd=3;log('🛡 '+u.name+' raises Shieldwall (+6 DEF).');beep(520)}
+ else if(u.cls==='archer'){const ts=S.units.filter(e=>e.side==='E'&&e.hp>0&&canHit(u,e));if(!ts.length)return log('No enemy in volley range.');
+  ts.forEach(e=>strike(u,e,.6));u.acted=true;u.cd=3;log('➶ '+u.name+' looses a Salt Volley!')}
+ else if(u.cls==='mage'){const ts=S.units.filter(e=>e.side==='E'&&e.hp>0&&canHit(u,e));if(!ts.length)return log('No enemy in nova range.');
+  const t=ts[0];S.units.filter(e=>e.side==='E'&&e.hp>0&&dist(e,t)<=1).forEach(e=>strike(u,e));u.acted=true;u.cd=3;log('✦ Brine Nova erupts around '+t.name+'!')}
+ else if(u.cls==='cleric'){const ts=S.units.filter(a=>a.side==='P'&&a.hp>0&&a.hp<a.maxhp&&dist(u,a)<=2).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp);
+  if(!ts.length)return log('No wounded ally in range.');ts[0].hp=Math.min(ts[0].maxhp,ts[0].hp+14);float(ts[0].x,ts[0].y,'+14','#8aff9a');
+  log('✚ '+u.name+' mends '+ts[0].name+' (+14 HP).');u.acted=true;u.cd=2;beep(760,.12,'sine')}
+ else if(u.cls==='rogue'){u.vanish=true;u.critNext=true;u.acted=true;u.cd=3;log('🌫 '+u.name+' vanishes — untargetable, next hit crits.')}
+ else if(u.cls==='lancer'){log('♜ Piercing Charge is passive: move 3+ tiles, then attack for +5 dmg.');return}
+ S.sel=null;S.reach=null;checkEnd();computeIntents();render()}
+function select(u){S.sel=u;S.reach=u&&!u.acted?reachable(u):null;beep(660,.05,'sine',.03);render()}
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();S.hover=[Math.floor((e.clientX-r.left)/T),Math.floor((e.clientY-r.top)/T)];renderHUD()});
+cv.addEventListener('click',e=>{if(S.phase!=='player'||S.over)return;const r=cv.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)/T),y=Math.floor((e.clientY-r.top)/T),u=at(x,y),sel=S.sel;
+ if(sel&&u&&u.side==='E'&&canHit(sel,u))return doAttack(sel,u);
+ if(sel&&S.reach&&S.reach.best.has(key(x,y))&&(x!==sel.x||y!==sel.y)){S.undo={u:sel,x:sel.x,y:sel.y};
+  sel.moved=S.reach.best.get(key(x,y));sel.x=x;sel.y=y;beep(500,.06,'sine');log('👣 '+sel.name+' moves to '+ter(x,y).n+'.');
+  if(sel.cls==='cleric'||true){S.reach=null}checkEnd();computeIntents();return render()}
+ if(u&&u.side==='P'&&!u.acted)return select(u);
+ if(u){S.inspect=u;return render()}
+ S.sel=null;S.reach=null;render()});
+$('bEnd').onclick=endTurn;$('bAbility').onclick=useAbility;
+$('bWait').onclick=()=>{if(S.sel){S.sel.acted=true;log('⏳ '+S.sel.name+' waits.');S.sel=null;S.reach=null;render()}};
+$('bUndo').onclick=()=>{if(S.undo&&!S.undo.u.acted){S.undo.u.x=S.undo.x;S.undo.u.y=S.undo.y;S.undo.u.moved=0;select(S.undo.u);S.undo=null}};
+$('bThreat').onclick=()=>{S.threat=!S.threat;render()};
+$('bSound').onclick=()=>{soundOn=!soundOn;$('bSound').textContent=soundOn?'🔊 Sound':'🔇 Muted'};
+$('bHelp').onclick=()=>showOverlay('<h2>How to play SALTWARDEN</h2><p><b>Click</b> a blue hero: blue tiles = movement (terrain costs apply), red-ringed foes = in weapon range. <b>Hover</b> any enemy to read the forecast — hit %, damage, crit, counter, double-strike. Click the foe to commit.</p><p>Red badges over enemies telegraph their intent: who they will strike and for how much. Toggle <b>☠ Threat</b> to paint every tile they can reach. Use forests (+20 evade), crags (+15 hit, archers +1 range) and walls (block sight); avoid ember vents.</p><p>Each hero has an <b>✦ Ability</b> on cooldown. Between missions, spend salt-gold in camp on upgrades and healing. Fallen heroes return injured (−8 HP). Six missions: rout, seize, defend, escort, survive, and slay Queen Ondine.</p><button class="big" onclick="hideOverlay()">▶ To battle</button>');
+document.addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E')endTurn();if(e.key==='t'||e.key==='T'){S.threat=!S.threat;render()}
+ if(e.key==='Escape'){S.sel=null;S.reach=null;hideOverlay();render()}
+ if(e.key==='Tab'){e.preventDefault();const ready=S.units.filter(u=>u.side==='P'&&u.hp>0&&!u.acted);if(ready.length)select(ready[0])}});
+const TILECOL={'.':['#d8c49a','#cdbb96'],'=':['#b8a888','#a89a7c'],F:['#7fae7a','#6f9e6a'],H:['#c9b8a8','#b8a48e'],W:['#5fb8c9','#4aa8ba'],X:['#e8a06a','#d98f58'],'#':['#8a7a6a','#77685a'],G:['#e8d28a','#d9c078'],B:['#c9a876','#b89868']};
+function draw(){ctx.clearRect(0,0,840,600);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.map[y][x],cols=TILECOL[c];
+  ctx.fillStyle=cols[(x+y)%2];ctx.fillRect(x*T,y*T,T,T);
+  ctx.strokeStyle='#00000022';ctx.strokeRect(x*T+.5,y*T+.5,T-1,T-1);
+  ctx.font='26px serif';ctx.textAlign='center';
+  const glyph={F:'🌲',H:'⛰',W:'〰',X:'🔥','#':'🧱',G:'🏰',B:'🌉'}[c];
+  if(glyph)ctx.fillText(glyph,x*T+T/2,y*T+38);
+  if(c==='.'){ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc(x*T+14+((x*37+y*17)%30),y*T+16+((x*13+y*29)%28),2.2,0,7);ctx.fill()}}
+ if(S.threat){ctx.fillStyle='#ff2a2a33';for(const e of S.units.filter(u=>u.side==='E'&&u.hp>0)){
+  const r=reachable(e);for(const k of r.best.keys()){const[x,y]=k.split(',').map(Number);ctx.fillRect(x*T,y*T,T,T)}}}
+ if(S.sel&&S.reach){for(const k of S.reach.best.keys()){const[x,y]=k.split(',').map(Number);
+  ctx.fillStyle='#2a7fff55';ctx.fillRect(x*T+2,y*T+2,T-4,T-4);ctx.strokeStyle='#7ab8ff';ctx.strokeRect(x*T+2.5,y*T+2.5,T-5,T-5)}}
+ if(S.sel){for(const e of S.units.filter(u=>u.side==='E'&&u.hp>0&&canHit(S.sel,u))){
+  ctx.strokeStyle='#ff3b30';ctx.lineWidth=3.5;ctx.strokeRect(e.x*T+3,e.y*T+3,T-6,T-6);ctx.lineWidth=1}}
+ for(const u of S.units.filter(u=>u.hp>0)){const cx=u.x*T+T/2,cy=u.y*T+T/2,c=CLS[u.cls];
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(cx,cy+20,19,6,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(cx,cy,21,0,7);ctx.fillStyle=u.side==='E'?'#7a2a22':u.side==='N'?'#b8860b':c.col;ctx.fill();
+  ctx.lineWidth=S.sel===u?4:2.5;ctx.strokeStyle=S.sel===u?'#ffd700':u.side==='E'?'#ff8a70':'#ffe9bb';ctx.stroke();ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(cx,cy-3,12,0,7);ctx.fillStyle=u.side==='E'?'#e8b8a0':'#f3d9b8';ctx.fill();
+  ctx.font='19px serif';ctx.fillStyle='#1a1a1a';ctx.fillText(c.g,cx,cy+4);
+  ctx.font='bold 10px Georgia';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=3;
+  const nm=u.name.split(' ')[0];ctx.strokeText(nm,cx,cy+32);ctx.fillText(nm,cx,cy+32);ctx.lineWidth=1;
+  ctx.fillStyle='#3a1414';ctx.fillRect(cx-20,cy-29,40,6);
+  ctx.fillStyle=u.hp/u.maxhp>.35?'#57d95e':'#ff5a3c';ctx.fillRect(cx-20,cy-29,40*Math.max(0,u.hp/u.maxhp),6);
+  ctx.strokeStyle='#000';ctx.strokeRect(cx-20.5,cy-29.5,41,7);
+  if(u.acted&&u.side==='P'){ctx.font='15px serif';ctx.fillText('💤',cx+17,cy-14)}
+  if(u.vanish){ctx.font='15px serif';ctx.fillText('🌫',cx-17,cy-14)}
+  if(u.side==='E'&&u.intent){ctx.font='bold 11px Georgia';const label='⚔'+u.intent.name+' −'+u.intent.dmg;
+   const w=ctx.measureText(label).width+10;ctx.fillStyle=u.intent.can?'#a01818ee':'#333333cc';
+   ctx.beginPath();ctx.roundRect(cx-w/2,cy-52,w,17,8);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(label,cx,cy-39)}}
+ floaters=floaters.filter(f=>f.t<55);for(const f of floaters){f.t++;ctx.font='bold 19px Georgia';
+  ctx.strokeStyle='#000';ctx.lineWidth=4;const yy=f.y*T+18-f.t*.7;
+  ctx.strokeText(f.text,f.x*T+T/2,yy);ctx.fillStyle=f.col;ctx.fillText(f.text,f.x*T+T/2,yy);ctx.lineWidth=1}
+ if(floaters.length)requestAnimationFrame(draw)}
+function renderHUD(){const m=MISSIONS[S.mission];
+ $('pMission').textContent='Mission '+(S.mission+1)+'/6';$('pTurn').textContent='Turn '+S.turn+' · '+(S.phase==='player'?'Player phase':'Enemy phase');
+ $('pGold').textContent=S.gold;$('pRenown').textContent=S.renown;$('mTitle').textContent=m.t;
+ $('obj').innerHTML=m.objText+'<br>Reward <b>'+m.reward+' 🪙</b> · Foes left <b>'+S.units.filter(u=>u.side==='E'&&u.hp>0).length+'</b>'+(m.turns?' · Hold until turn <b>'+(m.turns+1)+'</b>':'');
+ $('roster').innerHTML=S.units.filter(u=>u.side==='P').map(u=>'<div class="ru'+(S.sel===u?' sel':'')+(u.acted||u.hp<=0?' done':'')+'" onclick="pickUnit(\''+u.id+'\')"><b>'+CLS[u.cls].g+' '+u.name+'</b> Lv'+u.lv+'<div class="hpbar"><div class="hpfill'+(u.hp/u.maxhp<.35?' low':'')+'" style="width:'+Math.max(0,u.hp/u.maxhp*100)+'%"></div></div>'+Math.max(0,u.hp)+'/'+u.maxhp+' HP · ATK '+u.atk+' DEF '+u.def+(u.cd?' · ✦'+u.cd:'')+'</div>').join('');
+ let card='';
+ const hov=S.hover?at(S.hover[0],S.hover[1]):null;
+ const focus=hov||S.inspect||S.sel;
+ if(S.sel&&hov&&hov.side==='E'&&canHit(S.sel,hov)){const f=forecast(S.sel,hov);
+  card='<div class="card"><h3>⚔ Forecast: '+S.sel.name+' → '+hov.name+'</h3><div class="fc"><div>HIT<div class="n">'+f.hit+'%</div></div><div>DMG<div class="n">'+f.dmg+(f.double?' ×2':'')+'</div></div><div>CRIT<div class="n">'+f.crit+'%</div></div><div>COUNTER<div class="n">'+(f.counter?f.counter.dmg+' @'+f.counter.hit+'%':'—')+'</div></div></div><b>Click '+hov.name.split(' ')[0]+' to attack.</b></div>'}
+ else if(focus){const c=CLS[focus.cls];card='<div class="card"><h3>'+c.g+' '+focus.name+' — '+c.n+' Lv'+focus.lv+'</h3><div class="hpbar"><div class="hpfill'+(focus.hp/focus.maxhp<.35?' low':'')+'" style="width:'+Math.max(0,focus.hp/focus.maxhp*100)+'%"></div></div>'+Math.max(0,focus.hp)+'/'+focus.maxhp+' HP · ATK '+focus.atk+' · DEF '+focus.def+(focus.shield?' (+6🛡)':'')+' · SKL '+focus.skl+' · SPD '+focus.spd+' · MOV '+focus.mov+' · RNG '+effRng(focus).join('–')+'<br>✦ <b>'+c.ab+'</b> — '+c.abDesc+(focus.cd?' (cooldown '+focus.cd+')':'')+(focus.intent?'<br>☠ Intent: strike <b>'+focus.intent.name+'</b> for ~'+focus.intent.dmg:'')+'</div>'}
+ else card='<div class="card"><h3>Select a hero</h3>Blue tiles show movement, red rings show targets. Enemy badges telegraph intent — plan around them.</div>';
+ $('selCard').innerHTML=card;
+ $('bAbility').disabled=!(S.sel&&!S.sel.acted&&S.sel.cd===0);
+ $('bAbility').textContent=S.sel?'✦ '+CLS[S.sel.cls].ab+(S.sel.cd?' ('+S.sel.cd+')':''):'✦ Ability';
+ $('bEnd').disabled=S.phase!=='player'||S.over}
+window.pickUnit=id=>{const u=S.units.find(u=>u.id===id);if(u&&!u.acted&&S.phase==='player')select(u)};
+function render(){draw();renderHUD()}
+window.hideOverlay=hideOverlay;window.newCampaign=newCampaign;window.startMission=startMission;
+/* Screenshot staging: ?shot=cover|boss|camp|victory renders a real mid-action state. */
+function stage(shot){seed=42;newCampaign();
+ if(shot==='cover'){S.turn=3;S.stats.turns=2;S.gold=340;S.renown=65;
+  const pos={Maren:[5,4],Tobin:[6,6],Sella:[4,3],Ilya:[5,5],Odette:[3,5],Pip:[7,4]};
+  for(const u of S.units.filter(u=>u.side==='P')){const p=pos[u.name.split(' ')[0]];u.x=p[0];u.y=p[1]}
+  const ep=[[5,3],[8,6],[9,4],[10,2],[10,7],[9,5]];S.units.filter(u=>u.side==='E').forEach((u,i)=>{u.x=ep[i][0];u.y=ep[i][1];u.hp=Math.max(6,u.hp-7)});
+  S.units.find(u=>u.name.startsWith('Pip')).hp=15;S.units.find(u=>u.name.startsWith('Maren')).hp=24;
+  log('⚔ Tobin Ashe hits Toll Brute for 9 (18 HP left)');log('💥 Sella Quill CRITS Crossbowman for 16!');log('✚ Odette Mar mends Pip Fenwick (+14 HP)');
+  computeIntents();const maren=S.units.find(u=>u.name.startsWith('Maren'));select(maren);
+  S.hover=[5,3];S.inspect=S.units.find(u=>u.x===5&&u.y===3);render()}
+ else if(shot==='boss'){S.mission=5;S.heroes.forEach(h=>{h.lv=4;h.bonus.atk=2});startMission(5);S.turn=4;S.gold=620;S.renown=210;
+  const pos=[[4,4],[5,6],[3,3],[4,6],[3,5],[6,4]];S.units.filter(u=>u.side==='P').forEach((u,i)=>{u.x=pos[i][0];u.y=pos[i][1]});
+  const boss=S.units.find(u=>u.cls==='boss');boss.hp=41;computeIntents();
+  select(S.units.find(u=>u.name.startsWith('Ilya')));S.hover=[boss.x,boss.y];log('✦ Ilya Brine\'s Brine Nova scorches the Throne Guards!');render()}
+ else if(shot==='camp'){S.mission=1;S.gold=540;S.renown=120;S.heroes[0].lv=3;S.heroes[2].lv=3;S.heroes[5].injured=true;startMission(1);showCamp()}
+ else if(shot==='victory'){S.stats={kills:41,turns:34,fallen:1,crits:9};S.gold=480;S.renown=320;startMission(5);campaignWon()}
+ else render()}
+const q=new URLSearchParams(location.search);
+if(q.get('shot'))stage(q.get('shot'));else{newCampaign();
+ showOverlay('<h1>SALTWARDEN</h1><p><i>The Brine Court Rebellion</i></p><p>Queen Ondine taxes every grain of salt and every drop of brine. Six heroes — a knight, a lancer, an archer, a tide mage, a cleric and a rogue — march the causeway to take the pans back.</p><p><b>6 missions</b> · rout · seize · defend · escort · survive · slay the Tyrant<br>Telegraphed enemy intent · combat forecasts · terrain &amp; line of sight · abilities · camp upgrades</p><label><input type="checkbox" id="pd"> ☠ Permadeath mode</label><br><br><button class="big" onclick="S.permadeath=document.getElementById(\'pd\').checked;hideOverlay()">⚔ Begin the rebellion</button>')}
+</script></body></html>
